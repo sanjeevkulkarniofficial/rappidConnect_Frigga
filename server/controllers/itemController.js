@@ -1,0 +1,93 @@
+const Item = require('../models/Item');
+const Vendor = require('../models/Vendor');
+
+exports.getItemsByVendor = async (req, res) => {
+  try {
+    const items = await Item.find({ vendorId: req.params.vendorId }).sort({ createdAt: -1 });
+    return res.status(200).json({ items });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Failed to load items' });
+  }
+};
+
+exports.getMyItems = async (req, res) => {
+  try {
+    const vendor = await Vendor.findOne({ userId: req.user._id });
+    if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
+
+    const items = await Item.find({ vendorId: vendor._id }).sort({ createdAt: -1 });
+    return res.status(200).json({ items });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Failed to fetch vendor inventory' });
+  }
+};
+
+exports.createItem = async (req, res) => {
+  try {
+    const vendor = await Vendor.findOne({ userId: req.user._id });
+    if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
+
+    const { name, type, description, price, quantity, unit, isAvailable, imageUrl } = req.body;
+
+    const item = await Item.create({
+      vendorId: vendor._id,
+      name,
+      type,
+      description: description || '',
+      price: Number(price),
+      quantity: quantity !== undefined ? Number(quantity) : 10,
+      unit: unit || 'piece',
+      isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : true,
+      imageUrl: imageUrl || '',
+    });
+
+    return res.status(201).json({ item });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Failed to create item' });
+  }
+};
+
+exports.updateItem = async (req, res) => {
+  try {
+    const vendor = await Vendor.findOne({ userId: req.user._id });
+    if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
+
+    const item = await Item.findById(req.params.id);
+    if (!item) return res.status(404).json({ message: 'Item not found' });
+
+    if (item.vendorId.toString() !== vendor._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to modify this item' });
+    }
+
+    const fields = ['name', 'type', 'description', 'price', 'quantity', 'unit', 'isAvailable', 'imageUrl'];
+    fields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        item[field] = req.body[field];
+      }
+    });
+
+    await item.save();
+    return res.status(200).json({ item });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Failed to update item' });
+  }
+};
+
+exports.deleteItem = async (req, res) => {
+  try {
+    const vendor = await Vendor.findOne({ userId: req.user._id });
+    if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
+
+    const item = await Item.findById(req.params.id);
+    if (!item) return res.status(404).json({ message: 'Item not found' });
+
+    if (item.vendorId.toString() !== vendor._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to delete this item' });
+    }
+
+    await item.deleteOne();
+    return res.status(200).json({ message: 'Item removed successfully', id: req.params.id });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Failed to delete item' });
+  }
+};
