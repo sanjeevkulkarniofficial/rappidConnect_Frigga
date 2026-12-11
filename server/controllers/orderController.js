@@ -1,8 +1,21 @@
+const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Vendor = require('../models/Vendor');
 const Item = require('../models/Item');
 const User = require('../models/User');
 const { emitToRooms } = require('../config/socket');
+
+const restoreOrderStock = async (order) => {
+  if (order.orderType !== 'product_order') return;
+  for (const item of order.items) {
+    const dbItem = await Item.findById(item.itemId);
+    if (dbItem && dbItem.type === 'product') {
+      dbItem.quantity += item.quantity;
+      if (dbItem.quantity > 0) dbItem.isAvailable = true;
+      await dbItem.save();
+    }
+  }
+};
 
 exports.createOrder = async (req, res) => {
   try {
@@ -17,6 +30,17 @@ exports.createOrder = async (req, res) => {
       scheduledTime,
       paymentStatus,
     } = req.body;
+
+    if (!mongoose.isValidObjectId(vendorId)) {
+      return res.status(400).json({ message: 'Invalid vendorId format' });
+    }
+
+    if (orderType === 'product_order' && fulfillmentMethod === 'On-Site / Ride') {
+      return res.status(400).json({ message: 'Product orders must use Home Delivery or Shop Pickup' });
+    }
+    if (orderType !== 'product_order' && fulfillmentMethod !== 'On-Site / Ride') {
+      return res.status(400).json({ message: 'Service and ride bookings must use On-Site / Ride fulfillment' });
+    }
 
     const vendor = await Vendor.findById(vendorId);
     if (!vendor) {
@@ -41,19 +65,32 @@ exports.createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Pickup and drop locations are required for ride bookings' });
     }
 
+    // Aggregate quantities per itemId so duplicate entries cannot bypass stock checks
+    const aggregatedQuantities = new Map();
+    for (const reqItem of items) {
+      if (!mongoose.isValidObjectId(reqItem.itemId)) {
+        return res.status(400).json({ message: 'Invalid itemId format in order' });
+      }
+      const qty = Math.max(1, Math.floor(Number(reqItem.quantity) || 1));
+      const key = reqItem.itemId.toString();
+      aggregatedQuantities.set(key, (aggregatedQuantities.get(key) || 0) + qty);
+    }
+
     const resolvedItems = [];
+    const productItemsToDecrement = [];
     let totalAmount = 0;
 
-    for (const reqItem of items) {
-      const dbItem = await Item.findById(reqItem.itemId);
+    for (const [itemId, qty] of aggregatedQuantities.entries()) {
+      const dbItem = await Item.findById(itemId);
       if (!dbItem || dbItem.vendorId.toString() !== vendor._id.toString()) {
         return res.status(400).json({ message: 'Invalid item in order' });
       }
       if (!dbItem.isAvailable) {
         return res.status(400).json({ message: `'${dbItem.name}' is currently unavailable` });
       }
-
-      const qty = Math.max(1, Number(reqItem.quantity) || 1);
+      if (orderType === 'product_order' && dbItem.type !== 'product') {
+        return res.status(400).json({ message: `'${dbItem.name}' cannot be ordered as a product` });
+      }
       if (dbItem.type === 'product' && dbItem.quantity < qty) {
         return res.status(400).json({
           message: `Insufficient stock for '${dbItem.name}' (Available: ${dbItem.quantity})`,
@@ -67,18 +104,18 @@ exports.createOrder = async (req, res) => {
         price: dbItem.price,
       });
       totalAmount += dbItem.price * qty;
+
+      if (dbItem.type === 'product') {
+        productItemsToDecrement.push({ dbItem, qty });
+      }
     }
 
-    // Decrement stock for physical product items
-    for (const resolved of resolvedItems) {
-      const dbItem = await Item.findById(resolved.itemId);
-      if (dbItem && dbItem.type === 'product') {
-        dbItem.quantity = Math.max(0, dbItem.quantity - resolved.quantity);
-        if (dbItem.quantity === 0) {
-          dbItem.isAvailable = false;
-        }
-        await dbItem.save();
+    for (const { dbItem, qty } of productItemsToDecrement) {
+      dbItem.quantity = Math.max(0, dbItem.quantity - qty);
+      if (dbItem.quantity === 0) {
+        dbItem.isAvailable = false;
       }
+      await dbItem.save();
     }
 
     const order = await Order.create({
@@ -147,17 +184,7 @@ exports.cancelMyOrder = async (req, res) => {
 
     order.status = 'Cancelled';
     await order.save();
-
-    if (order.orderType === 'product_order') {
-      for (const item of order.items) {
-        const dbItem = await Item.findById(item.itemId);
-        if (dbItem && dbItem.type === 'product') {
-          dbItem.quantity += item.quantity;
-          if (dbItem.quantity > 0) dbItem.isAvailable = true;
-          await dbItem.save();
-        }
-      }
-    }
+    await restoreOrderStock(order);
 
     const populated = await Order.findById(order._id)
       .populate('vendorId', 'businessName category phone address area city imageUrl')
@@ -228,15 +255,8 @@ exports.updateOrderStatus = async (req, res) => {
 
     await order.save();
 
-    if (status === 'Cancelled' && order.orderType === 'product_order') {
-      for (const item of order.items) {
-        const dbItem = await Item.findById(item.itemId);
-        if (dbItem && dbItem.type === 'product') {
-          dbItem.quantity += item.quantity;
-          if (dbItem.quantity > 0) dbItem.isAvailable = true;
-          await dbItem.save();
-        }
-      }
+    if (status === 'Cancelled') {
+      await restoreOrderStock(order);
     }
 
     const populated = await Order.findById(order._id)

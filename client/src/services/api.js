@@ -69,7 +69,6 @@ export const orderAPI = {
 
 export const reviewAPI = {
   create: (data) => api.post('/reviews', data),
-  getByVendor: (vendorId) => api.get(`/reviews/vendor/${vendorId}`),
 };
 
 export const adminAPI = {
@@ -80,5 +79,3 @@ export const adminAPI = {
   toggleUserActive: (userId) => api.patch(`/admin/users/${userId}/toggle-active`),
   getOrders: (params) => api.get('/admin/orders', { params }),
 };
-
-export default api;

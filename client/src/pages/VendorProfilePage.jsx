@@ -23,7 +23,7 @@ import { vendorAPI, itemAPI } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { CATEGORY_META, formatPrice, RIDE_CATEGORIES } from '../utils/categories';
+import { CATEGORY_META, formatPrice, RIDE_CATEGORIES, safeImageUrl } from '../utils/categories';
 
 const VendorProfilePage = () => {
   const { id } = useParams();
@@ -148,6 +148,7 @@ const VendorProfilePage = () => {
   const meta = CATEGORY_META[vendor.category] || CATEGORY_META.Shopkeeper;
   const CategoryIcon = meta.icon;
   const isRideVendor = RIDE_CATEGORIES.includes(vendor.category);
+  const validImage = safeImageUrl(vendor.imageUrl);
 
   return (
     <CustomerLayout>
@@ -167,9 +168,9 @@ const VendorProfilePage = () => {
           className="glass-panel rounded-3xl overflow-hidden"
         >
           <div className={`relative h-52 sm:h-64 bg-gradient-to-br ${meta.gradient}`}>
-            {vendor.imageUrl && !imgError ? (
+            {validImage && !imgError ? (
               <img
-                src={vendor.imageUrl}
+                src={validImage}
                 alt={vendor.businessName}
                 onError={() => setImgError(true)}
                 className="w-full h-full object-cover"

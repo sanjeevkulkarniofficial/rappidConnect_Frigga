@@ -19,44 +19,46 @@ export const CartProvider = ({ children }) => {
   }, [items]);
 
   const addToCart = (item, vendor, qty = 1) => {
-    if (!item.isAvailable || (item.type === 'product' && item.quantity <= 0)) {
+    const stockLimit = item.type === 'product' ? item.quantity ?? 0 : item.quantity ?? 99;
+    if (!item.isAvailable || stockLimit <= 0) {
       toast.error('This item is currently out of stock');
       return;
     }
 
-    setItems((prev) => {
-      const existing = prev.find((i) => i.itemId === item._id);
-      if (existing) {
-        const nextQty = Math.min(item.quantity || 99, existing.quantity + qty);
-        if (nextQty === existing.quantity) {
-          toast.error(`Max available stock (${item.quantity}) reached`);
-          return prev;
-        }
-        toast.success(`Updated ${item.name} quantity`);
-        return prev.map((i) => (i.itemId === item._id ? { ...i, quantity: nextQty } : i));
+    const existing = items.find((i) => i.itemId === item._id);
+    if (existing) {
+      const nextQty = Math.min(stockLimit, existing.quantity + qty);
+      if (nextQty === existing.quantity) {
+        toast.error(`Max available stock (${stockLimit}) reached`);
+        return;
       }
+      toast.success(`Updated ${item.name} quantity`);
+      setItems((prev) =>
+        prev.map((i) => (i.itemId === item._id ? { ...i, quantity: nextQty, maxStock: stockLimit } : i))
+      );
+      return;
+    }
 
-      toast.success(`Added ${item.name} to cart`);
-      return [
-        ...prev,
-        {
-          itemId: item._id,
-          vendorId: vendor._id,
-          vendorName: vendor.businessName,
-          vendorCategory: vendor.category,
-          vendorAddress: `${vendor.address}${vendor.area ? `, ${vendor.area}` : ''}, ${vendor.city}`,
-          supportsDelivery: vendor.supportsDelivery,
-          supportsPickup: vendor.supportsPickup,
-          name: item.name,
-          price: item.price,
-          unit: item.unit,
-          type: item.type,
-          maxStock: item.quantity || 99,
-          quantity: Math.min(qty, item.quantity || 99),
-          imageUrl: item.imageUrl || '',
-        },
-      ];
-    });
+    toast.success(`Added ${item.name} to cart`);
+    setItems((prev) => [
+      ...prev,
+      {
+        itemId: item._id,
+        vendorId: vendor._id,
+        vendorName: vendor.businessName,
+        vendorCategory: vendor.category,
+        vendorAddress: `${vendor.address}${vendor.area ? `, ${vendor.area}` : ''}, ${vendor.city}`,
+        supportsDelivery: vendor.supportsDelivery,
+        supportsPickup: vendor.supportsPickup,
+        name: item.name,
+        price: item.price,
+        unit: item.unit,
+        type: item.type,
+        maxStock: stockLimit,
+        quantity: Math.min(qty, stockLimit),
+        imageUrl: item.imageUrl || '',
+      },
+    ]);
   };
 
   const updateQuantity = (itemId, nextQty) => {
@@ -67,7 +69,7 @@ export const CartProvider = ({ children }) => {
     setItems((prev) =>
       prev.map((i) =>
         i.itemId === itemId
-          ? { ...i, quantity: Math.min(i.maxStock || 99, nextQty) }
+          ? { ...i, quantity: Math.min(i.maxStock ?? 99, nextQty) }
           : i
       )
     );
@@ -75,10 +77,6 @@ export const CartProvider = ({ children }) => {
 
   const removeFromCart = (itemId) => {
     setItems((prev) => prev.filter((i) => i.itemId !== itemId));
-  };
-
-  const clearVendorCart = (vendorId) => {
-    setItems((prev) => prev.filter((i) => i.vendorId !== vendorId));
   };
 
   const clearCart = () => {
@@ -121,7 +119,6 @@ export const CartProvider = ({ children }) => {
         addToCart,
         updateQuantity,
         removeFromCart,
-        clearVendorCart,
         clearCart,
       }}
     >

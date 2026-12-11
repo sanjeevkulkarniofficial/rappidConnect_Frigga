@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 const Order = require('../models/Order');
 const { emitToRooms } = require('../config/socket');
+const { escapeRegex } = require('../utils/helpers');
 
 exports.getAnalytics = async (req, res) => {
   try {
@@ -100,10 +101,16 @@ exports.getAllVendors = async (req, res) => {
     const { search, category, city } = req.query;
     const query = {};
     if (category && category !== 'All') query.category = category;
-    if (city && city !== 'All') query.city = new RegExp(`^${city.trim()}$`, 'i');
+    if (city && city !== 'All') {
+      const safeCity = escapeRegex(city);
+      if (safeCity) query.city = new RegExp(`^${safeCity}$`, 'i');
+    }
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      query.$or = [{ businessName: regex }, { area: regex }, { city: regex }, { phone: regex }];
+      const safeSearch = escapeRegex(search);
+      if (safeSearch) {
+        const regex = new RegExp(safeSearch, 'i');
+        query.$or = [{ businessName: regex }, { area: regex }, { city: regex }, { phone: regex }];
+      }
     }
 
     const vendors = await Vendor.find(query)

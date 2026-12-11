@@ -7,7 +7,7 @@ const {
   toggleUserActive,
   getAllOrders,
 } = require('../controllers/adminController');
-const { protect, authorize } = require('../middleware/authMiddleware');
+const { protect, authorize, validateObjectId } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -15,9 +15,9 @@ router.use(protect, authorize('admin'));
 
 router.get('/analytics', getAnalytics);
 router.get('/vendors', getAllVendors);
-router.patch('/vendors/:id/verify', toggleVendorVerify);
+router.patch('/vendors/:id/verify', validateObjectId('id'), toggleVendorVerify);
 router.get('/customers', getAllCustomers);
-router.patch('/users/:userId/toggle-active', toggleUserActive);
+router.patch('/users/:userId/toggle-active', validateObjectId('userId'), toggleUserActive);
 router.get('/orders', getAllOrders);
 
 module.exports = router;

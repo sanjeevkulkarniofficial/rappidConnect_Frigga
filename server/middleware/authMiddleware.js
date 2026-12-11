@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
 
@@ -26,7 +27,7 @@ const protect = async (req, res, next) => {
 
     req.user = user;
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({ message: 'Not authorized, invalid or expired token' });
   }
 };
@@ -53,4 +54,16 @@ const validateRequest = (req, res, next) => {
   next();
 };
 
-module.exports = { protect, authorize, validateRequest };
+const validateObjectId = (...paramNames) => {
+  return (req, res, next) => {
+    for (const param of paramNames) {
+      const value = req.params[param];
+      if (value && !mongoose.isValidObjectId(value)) {
+        return res.status(400).json({ message: `Invalid ${param} format` });
+      }
+    }
+    next();
+  };
+};
+
+module.exports = { protect, authorize, validateRequest, validateObjectId };

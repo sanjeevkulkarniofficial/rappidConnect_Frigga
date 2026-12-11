@@ -12,7 +12,6 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
   });
-  const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const syncUser = useCallback((nextUser) => {
@@ -24,63 +23,68 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const refreshMe = useCallback(async () => {
+  useEffect(() => {
     const token = localStorage.getItem('qc_token');
     if (!token) {
       setLoading(false);
       return;
     }
-    try {
-      const { data } = await authAPI.getMe();
-      syncUser(data.user);
-      setVendor(data.vendor || null);
-    } catch {
-      localStorage.removeItem('qc_token');
-      syncUser(null);
-      setVendor(null);
-    } finally {
-      setLoading(false);
-    }
+
+    let cancelled = false;
+    authAPI
+      .getMe()
+      .then(({ data }) => {
+        if (!cancelled) syncUser(data.user);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          localStorage.removeItem('qc_token');
+          syncUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [syncUser]);
 
-  useEffect(() => {
-    refreshMe();
-  }, [refreshMe]);
+  const login = useCallback(
+    async (credentials) => {
+      const { data } = await authAPI.login(credentials);
+      localStorage.setItem('qc_token', data.token);
+      syncUser(data.user);
+      return data;
+    },
+    [syncUser]
+  );
 
-  const login = async (credentials) => {
-    const { data } = await authAPI.login(credentials);
-    localStorage.setItem('qc_token', data.token);
-    syncUser(data.user);
-    setVendor(data.vendor || null);
-    return data;
-  };
+  const register = useCallback(
+    async (payload) => {
+      const { data } = await authAPI.register(payload);
+      localStorage.setItem('qc_token', data.token);
+      syncUser(data.user);
+      return data;
+    },
+    [syncUser]
+  );
 
-  const register = async (payload) => {
-    const { data } = await authAPI.register(payload);
-    localStorage.setItem('qc_token', data.token);
-    syncUser(data.user);
-    setVendor(data.vendor || null);
-    return data;
-  };
-
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem('qc_token');
     syncUser(null);
-    setVendor(null);
-  };
+  }, [syncUser]);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        vendor,
         loading,
         login,
         register,
         logout,
-        refreshMe,
         setUser: syncUser,
-        setVendor,
       }}
     >
       {children}

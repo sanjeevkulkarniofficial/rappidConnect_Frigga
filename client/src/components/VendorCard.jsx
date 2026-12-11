@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Star, Clock, BadgeCheck, Truck, Store, ArrowUpRight } from 'lucide-react';
-import { CATEGORY_META } from '../utils/categories';
+import { CATEGORY_META, safeImageUrl } from '../utils/categories';
 
 const VendorCard = ({ vendor, index = 0 }) => {
   const [imgError, setImgError] = useState(false);
   const meta = CATEGORY_META[vendor.category] || CATEGORY_META.Shopkeeper;
   const Icon = meta.icon;
+  const validImage = safeImageUrl(vendor.imageUrl);
 
   return (
     <motion.div
@@ -20,9 +21,9 @@ const VendorCard = ({ vendor, index = 0 }) => {
         className="group glass-card rounded-2xl overflow-hidden flex flex-col h-full"
       >
         <div className={`relative h-44 overflow-hidden bg-gradient-to-br ${meta.gradient}`}>
-          {vendor.imageUrl && !imgError ? (
+          {validImage && !imgError ? (
             <img
-              src={vendor.imageUrl}
+              src={validImage}
               alt={vendor.businessName}
               onError={() => setImgError(true)}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

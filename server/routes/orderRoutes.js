@@ -7,7 +7,7 @@ const {
   getVendorOrders,
   updateOrderStatus,
 } = require('../controllers/orderController');
-const { protect, authorize, validateRequest } = require('../middleware/authMiddleware');
+const { protect, authorize, validateRequest, validateObjectId } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -30,13 +30,14 @@ router.post(
 );
 
 router.get('/my', protect, authorize('customer'), getMyOrders);
-router.patch('/:id/cancel', protect, authorize('customer'), cancelMyOrder);
+router.patch('/:id/cancel', protect, authorize('customer'), validateObjectId('id'), cancelMyOrder);
 
 router.get('/vendor', protect, authorize('vendor'), getVendorOrders);
 router.patch(
   '/:id/status',
   protect,
   authorize('vendor'),
+  validateObjectId('id'),
   [body('status').notEmpty().withMessage('Status is required')],
   validateRequest,
   updateOrderStatus

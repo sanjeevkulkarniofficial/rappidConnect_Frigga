@@ -41,6 +41,15 @@ const AccountHubPage = () => {
     phone: user?.phone || '',
   });
 
+  useEffect(() => {
+    if (user) {
+      setProfileForm({
+        name: user.name || '',
+        phone: user.phone || '',
+      });
+    }
+  }, [user]);
+
   const loadOrders = async () => {
     setLoading(true);
     try {

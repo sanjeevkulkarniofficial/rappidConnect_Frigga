@@ -1,5 +1,6 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 
@@ -18,19 +19,19 @@ const initSocket = (httpServer) => {
     socket.join('public:discovery');
 
     socket.on('vendor:watch', (vendorId) => {
-      if (vendorId) {
+      if (mongoose.isValidObjectId(vendorId)) {
         socket.join(`vendorWatch:${vendorId}`);
       }
     });
 
     socket.on('vendor:unwatch', (vendorId) => {
-      if (vendorId) {
+      if (mongoose.isValidObjectId(vendorId)) {
         socket.leave(`vendorWatch:${vendorId}`);
       }
     });
 
     const token = socket.handshake.auth?.token;
-    if (token) {
+    if (token && process.env.JWT_SECRET) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.id).select('_id role isActive');
@@ -56,8 +57,6 @@ const initSocket = (httpServer) => {
   return ioInstance;
 };
 
-const getIO = () => ioInstance;
-
 const emitToRooms = (rooms, event, payload) => {
   if (!ioInstance) return;
   const roomList = Array.isArray(rooms) ? rooms : [rooms];
@@ -66,4 +65,4 @@ const emitToRooms = (rooms, event, payload) => {
   });
 };
 
-module.exports = { initSocket, getIO, emitToRooms };
+module.exports = { initSocket, emitToRooms };

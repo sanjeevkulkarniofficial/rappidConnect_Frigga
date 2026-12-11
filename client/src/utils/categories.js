@@ -70,7 +70,12 @@ export const CATEGORY_META = {
 };
 
 export const RIDE_CATEGORIES = ['Cab', 'Auto', 'Driver'];
-export const BOOKING_CATEGORIES = ['Salon', 'Hotel', 'Bank'];
+
+export const safeImageUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  return /^https?:\/\/.+/i.test(trimmed) ? trimmed : '';
+};
 
 export const formatPrice = (amount) => {
   return new Intl.NumberFormat('en-IN', {

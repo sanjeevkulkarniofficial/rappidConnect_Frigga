@@ -3,6 +3,7 @@ const Item = require('../models/Item');
 const Review = require('../models/Review');
 const User = require('../models/User');
 const { emitToRooms } = require('../config/socket');
+const { escapeRegex, isSafeHttpUrl } = require('../utils/helpers');
 
 exports.getVendors = async (req, res) => {
   try {
@@ -16,11 +17,13 @@ exports.getVendors = async (req, res) => {
     }
 
     if (city && city !== 'All') {
-      query.city = new RegExp(`^${city.trim()}$`, 'i');
+      const safeCity = escapeRegex(city);
+      if (safeCity) query.city = new RegExp(`^${safeCity}$`, 'i');
     }
 
     if (area && area !== 'All') {
-      query.area = new RegExp(area.trim(), 'i');
+      const safeArea = escapeRegex(area);
+      if (safeArea) query.area = new RegExp(safeArea, 'i');
     }
 
     if (supportsDelivery === 'true') {
@@ -36,14 +39,17 @@ exports.getVendors = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
-      query.$or = [
-        { businessName: regex },
-        { description: regex },
-        { category: regex },
-        { area: regex },
-        { city: regex },
-      ];
+      const safeSearch = escapeRegex(search);
+      if (safeSearch) {
+        const regex = new RegExp(safeSearch, 'i');
+        query.$or = [
+          { businessName: regex },
+          { description: regex },
+          { category: regex },
+          { area: regex },
+          { city: regex },
+        ];
+      }
     }
 
     const vendors = await Vendor.find(query).sort({ isVerified: -1, rating: -1, createdAt: -1 });
@@ -137,6 +143,10 @@ exports.updateMyVendorProfile = async (req, res) => {
       'supportsDelivery',
       'supportsPickup',
     ];
+
+    if (req.body.imageUrl !== undefined && !isSafeHttpUrl(req.body.imageUrl)) {
+      return res.status(400).json({ message: 'Image URL must start with http:// or https://' });
+    }
 
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) {

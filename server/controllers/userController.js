@@ -1,5 +1,11 @@
 const User = require('../models/User');
 
+const toSafeUser = (userDoc) => {
+  const obj = userDoc.toObject();
+  delete obj.password;
+  return obj;
+};
+
 exports.updateProfile = async (req, res) => {
   try {
     const { name, phone } = req.body;
@@ -10,8 +16,7 @@ exports.updateProfile = async (req, res) => {
     if (phone !== undefined) user.phone = phone;
     await user.save();
 
-    const safeUser = await User.findById(user._id).select('-password');
-    return res.status(200).json({ user: safeUser });
+    return res.status(200).json({ user: toSafeUser(user) });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to update profile' });
   }
@@ -26,8 +31,7 @@ exports.addAddress = async (req, res) => {
     user.addresses.push({ label, street, city, pincode });
     await user.save();
 
-    const safeUser = await User.findById(user._id).select('-password');
-    return res.status(201).json({ user: safeUser });
+    return res.status(201).json({ user: toSafeUser(user) });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to add address' });
   }
@@ -43,8 +47,7 @@ exports.removeAddress = async (req, res) => {
     );
     await user.save();
 
-    const safeUser = await User.findById(user._id).select('-password');
-    return res.status(200).json({ user: safeUser });
+    return res.status(200).json({ user: toSafeUser(user) });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to remove address' });
   }

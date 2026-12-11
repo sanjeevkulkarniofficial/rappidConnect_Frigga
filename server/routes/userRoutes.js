@@ -1,7 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const { updateProfile, addAddress, removeAddress } = require('../controllers/userController');
-const { protect, validateRequest } = require('../middleware/authMiddleware');
+const { protect, validateRequest, validateObjectId } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -26,6 +26,6 @@ router.post(
   addAddress
 );
 
-router.delete('/addresses/:addressId', removeAddress);
+router.delete('/addresses/:addressId', validateObjectId('addressId'), removeAddress);
 
 module.exports = router;

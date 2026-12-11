@@ -1,6 +1,7 @@
 const Item = require('../models/Item');
 const Vendor = require('../models/Vendor');
 const { emitToRooms } = require('../config/socket');
+const { isSafeHttpUrl } = require('../utils/helpers');
 
 exports.getItemsByVendor = async (req, res) => {
   try {
@@ -29,6 +30,10 @@ exports.createItem = async (req, res) => {
     if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
 
     const { name, type, description, price, quantity, unit, isAvailable, imageUrl } = req.body;
+
+    if (imageUrl !== undefined && !isSafeHttpUrl(imageUrl)) {
+      return res.status(400).json({ message: 'Image URL must start with http:// or https://' });
+    }
 
     const item = await Item.create({
       vendorId: vendor._id,
@@ -64,6 +69,10 @@ exports.updateItem = async (req, res) => {
 
     if (item.vendorId.toString() !== vendor._id.toString()) {
       return res.status(403).json({ message: 'Not authorized to modify this item' });
+    }
+
+    if (req.body.imageUrl !== undefined && !isSafeHttpUrl(req.body.imageUrl)) {
+      return res.status(400).json({ message: 'Image URL must start with http:// or https://' });
     }
 
     const fields = ['name', 'type', 'description', 'price', 'quantity', 'unit', 'isAvailable', 'imageUrl'];

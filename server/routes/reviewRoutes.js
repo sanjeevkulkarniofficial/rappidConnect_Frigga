@@ -1,11 +1,11 @@
 const express = require('express');
 const { body } = require('express-validator');
 const { createReview, getVendorReviews } = require('../controllers/reviewController');
-const { protect, authorize, validateRequest } = require('../middleware/authMiddleware');
+const { protect, authorize, validateRequest, validateObjectId } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.get('/vendor/:vendorId', getVendorReviews);
+router.get('/vendor/:vendorId', validateObjectId('vendorId'), getVendorReviews);
 
 router.post(
   '/',

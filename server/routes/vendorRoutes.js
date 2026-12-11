@@ -7,7 +7,7 @@ const {
   getMyVendorProfile,
   updateMyVendorProfile,
 } = require('../controllers/vendorController');
-const { protect, authorize, validateRequest } = require('../middleware/authMiddleware');
+const { protect, authorize, validateRequest, validateObjectId } = require('../middleware/authMiddleware');
 const Vendor = require('../models/Vendor');
 
 const router = express.Router();
@@ -31,6 +31,6 @@ router.put(
 );
 
 router.get('/', getVendors);
-router.get('/:id', getVendorById);
+router.get('/:id', validateObjectId('id'), getVendorById);
 
 module.exports = router;

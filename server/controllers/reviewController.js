@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Review = require('../models/Review');
 const Vendor = require('../models/Vendor');
 const { emitToRooms } = require('../config/socket');
@@ -5,6 +6,9 @@ const { emitToRooms } = require('../config/socket');
 exports.createReview = async (req, res) => {
   try {
     const { vendorId, rating, comment } = req.body;
+    if (!mongoose.isValidObjectId(vendorId)) {
+      return res.status(400).json({ message: 'Invalid vendorId format' });
+    }
     const vendor = await Vendor.findById(vendorId);
     if (!vendor) {
       return res.status(404).json({ message: 'Vendor not found' });
