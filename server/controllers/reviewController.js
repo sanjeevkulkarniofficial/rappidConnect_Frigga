@@ -1,5 +1,6 @@
 const Review = require('../models/Review');
 const Vendor = require('../models/Vendor');
+const { emitToRooms } = require('../config/socket');
 
 exports.createReview = async (req, res) => {
   try {
@@ -19,11 +20,20 @@ exports.createReview = async (req, res) => {
     const populated = await Review.findById(review._id).populate('customerId', 'name');
     const updatedVendor = await Vendor.findById(vendorId);
 
-    return res.status(201).json({
+    const payload = {
+      vendorId: vendorId.toString(),
       review: populated,
       vendorRating: updatedVendor.rating,
       reviewCount: updatedVendor.reviewCount,
-    });
+    };
+
+    emitToRooms(
+      [`vendorWatch:${vendorId.toString()}`, `vendor:${vendorId.toString()}`, 'public:discovery'],
+      'review:created',
+      payload
+    );
+
+    return res.status(201).json(payload);
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to submit review' });
   }

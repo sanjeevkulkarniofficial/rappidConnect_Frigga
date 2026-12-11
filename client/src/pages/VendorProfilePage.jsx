@@ -19,14 +19,16 @@ import toast from 'react-hot-toast';
 import CustomerLayout from '../layouts/CustomerLayout';
 import QuickBookModal from '../components/QuickBookModal';
 import ReviewModal from '../components/ReviewModal';
-import { vendorAPI } from '../services/api';
+import { vendorAPI, itemAPI } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import { CATEGORY_META, formatPrice, RIDE_CATEGORIES } from '../utils/categories';
 
 const VendorProfilePage = () => {
   const { id } = useParams();
   const { user } = useAuth();
+  const { socket } = useSocket();
   const { addToCart, setIsCartOpen } = useCart();
 
   const [vendor, setVendor] = useState(null);
@@ -54,6 +56,57 @@ const VendorProfilePage = () => {
     };
     loadVendor();
   }, [id]);
+
+  useEffect(() => {
+    if (!socket || !id) return;
+
+    socket.emit('vendor:watch', id);
+
+    const handleInventoryUpdated = async ({ vendorId, action, item, itemId }) => {
+      if (vendorId !== id) return;
+      if (action === 'created' && item) {
+        setItems((prev) => (prev.some((i) => i._id === item._id) ? prev : [item, ...prev]));
+      } else if (action === 'updated' && item) {
+        setItems((prev) => prev.map((i) => (i._id === item._id ? item : i)));
+      } else if (action === 'deleted' && itemId) {
+        setItems((prev) => prev.filter((i) => i._id !== itemId));
+      } else {
+        try {
+          const { data } = await itemAPI.getByVendor(id);
+          setItems(data.items || []);
+        } catch {
+          // ignore refresh errors
+        }
+      }
+    };
+
+    const handleReviewCreated = ({ vendorId, review, vendorRating, reviewCount }) => {
+      if (vendorId !== id) return;
+      setReviews((prev) =>
+        prev.some((r) => r._id === review._id) ? prev : [review, ...prev]
+      );
+      setVendor((prev) =>
+        prev ? { ...prev, rating: vendorRating, reviewCount } : prev
+      );
+    };
+
+    const handleVendorUpdated = ({ vendor: updated }) => {
+      if (updated?._id === id) {
+        setVendor((prev) => ({ ...prev, ...updated }));
+      }
+    };
+
+    socket.on('inventory:updated', handleInventoryUpdated);
+    socket.on('review:created', handleReviewCreated);
+    socket.on('vendor:updated', handleVendorUpdated);
+
+    return () => {
+      socket.emit('vendor:unwatch', id);
+      socket.off('inventory:updated', handleInventoryUpdated);
+      socket.off('review:created', handleReviewCreated);
+      socket.off('vendor:updated', handleVendorUpdated);
+    };
+  }, [socket, id]);
 
   const handleReviewSubmitted = (data) => {
     setReviews((prev) => [data.review, ...prev]);

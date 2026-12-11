@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useSocket } from '../context/SocketContext';
 import { getHomeRouteForRole } from './ProtectedRoute';
 
 const Navbar = ({
@@ -26,6 +27,7 @@ const Navbar = ({
 }) => {
   const { user, logout } = useAuth();
   const { totalCount, setIsCartOpen } = useCart();
+  const { isConnected } = useSocket();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -101,6 +103,22 @@ const Navbar = ({
         )}
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <span
+            title={isConnected ? 'Real-time updates active' : 'Reconnecting...'}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+              isConnected
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-slate-100 border-slate-200 text-slate-500'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+              }`}
+            />
+            {isConnected ? 'Live' : 'Offline'}
+          </span>
+
           {(!user || user.role === 'customer') && (
             <button
               onClick={() => setIsCartOpen(true)}

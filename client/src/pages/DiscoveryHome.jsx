@@ -5,9 +5,11 @@ import CustomerLayout from '../layouts/CustomerLayout';
 import VendorCard from '../components/VendorCard';
 import { VendorCardSkeleton } from '../components/SkeletonLoader';
 import { vendorAPI } from '../services/api';
+import { useSocket } from '../context/SocketContext';
 import { CATEGORY_META, VENDOR_CATEGORIES } from '../utils/categories';
 
 const DiscoveryHome = () => {
+  const { socket } = useSocket();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,6 +55,31 @@ const DiscoveryHome = () => {
     const timer = setTimeout(fetchVendors, 200);
     return () => clearTimeout(timer);
   }, [fetchVendors]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleVendorUpdated = ({ vendor }) => {
+      if (!vendor) return;
+      setVendors((prev) => prev.map((v) => (v._id === vendor._id ? { ...v, ...vendor } : v)));
+    };
+
+    const handleReviewCreated = ({ vendorId, vendorRating, reviewCount }) => {
+      setVendors((prev) =>
+        prev.map((v) =>
+          v._id === vendorId ? { ...v, rating: vendorRating, reviewCount } : v
+        )
+      );
+    };
+
+    socket.on('vendor:updated', handleVendorUpdated);
+    socket.on('review:created', handleReviewCreated);
+
+    return () => {
+      socket.off('vendor:updated', handleVendorUpdated);
+      socket.off('review:created', handleReviewCreated);
+    };
+  }, [socket]);
 
   const handleCityChange = (city) => {
     setSelectedCity(city);

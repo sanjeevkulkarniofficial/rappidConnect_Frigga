@@ -1,7 +1,9 @@
 require('dotenv').config();
+const http = require('node:http');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const { initSocket } = require('./config/socket');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -12,6 +14,8 @@ const reviewRoutes = require('./routes/reviewRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
+const httpServer = http.createServer(app);
+initSocket(httpServer);
 
 app.use(
   cors({
@@ -22,7 +26,12 @@ app.use(
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', service: 'Quick Connect API', timestamp: new Date().toISOString() });
+  res.status(200).json({
+    status: 'ok',
+    service: 'Quick Connect API',
+    realtime: 'socket.io',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use('/api/auth', authRoutes);
@@ -48,8 +57,8 @@ const PORT = process.env.PORT || 5000;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Quick Connect server listening on port ${PORT}`);
+    httpServer.listen(PORT, () => {
+      console.log(`Quick Connect server + WebSockets listening on port ${PORT}`);
     });
   })
   .catch((err) => {

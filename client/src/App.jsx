@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -17,7 +18,8 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
+        <SocketProvider>
+          <CartProvider>
           <Toaster
             position="top-right"
             toastOptions={{
@@ -75,7 +77,8 @@ function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </CartProvider>
+          </CartProvider>
+        </SocketProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -2,6 +2,7 @@ const Vendor = require('../models/Vendor');
 const Item = require('../models/Item');
 const Review = require('../models/Review');
 const User = require('../models/User');
+const { emitToRooms } = require('../config/socket');
 
 exports.getVendors = async (req, res) => {
   try {
@@ -144,6 +145,11 @@ exports.updateMyVendorProfile = async (req, res) => {
     });
 
     await vendor.save();
+    emitToRooms(
+      ['public:discovery', `vendorWatch:${vendor._id.toString()}`, `vendor:${vendor._id.toString()}`, 'role:admin'],
+      'vendor:updated',
+      { vendor }
+    );
     return res.status(200).json({ vendor });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to update vendor profile' });

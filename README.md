@@ -32,8 +32,8 @@
 
 ## Technologies Used
 
-- **Frontend**: React 19, Vite, Tailwind CSS v4, Framer Motion, Lucide React, React Router DOM, Axios, React Hot Toast, Context API (`AuthContext`, `CartContext`)
-- **Backend**: Node.js, Express.js, Mongoose, JSON Web Tokens (JWT), bcryptjs, express-validator, dotenv, cors
+- **Frontend**: React 19, Vite, Tailwind CSS v4, Framer Motion, Lucide React, React Router DOM, Axios, Socket.IO Client, React Hot Toast, Context API (`AuthContext`, `SocketContext`, `CartContext`)
+- **Backend**: Node.js, Express.js, Socket.IO, Mongoose, JSON Web Tokens (JWT), bcryptjs, express-validator, dotenv, cors
 - **Database**: MongoDB (MongoDB Atlas or local `mongodb://127.0.0.1:27017/quickconnect`)
 
 ---
@@ -68,7 +68,7 @@
 
 ```text
 ├── server/
-│   ├── config/db.js                 # MongoDB connection & SRV DNS setup
+│   ├── config/db.js & socket.js     # MongoDB connection & Socket.IO real-time rooms
 │   ├── controllers/                 # Auth, User, Vendor, Item, Order, Review, Admin logic
 │   ├── middleware/authMiddleware.js # JWT auth, RBAC & request validation
 │   ├── models/                      # Mongoose schemas (User, Vendor, Item, Order, Review)
@@ -80,7 +80,7 @@
 └── client/
     ├── src/
     │   ├── components/              # Navbar, VendorCard, CartDrawer, QuickBookModal, Trackers
-    │   ├── context/                 # AuthContext & CartContext
+    │   ├── context/                 # AuthContext, SocketContext & CartContext
     │   ├── layouts/                 # CustomerLayout & DashboardLayout
     │   ├── pages/                   # Discovery, Storefront, Checkout, Account, Vendor & Admin UIs
     │   ├── services/api.js          # Axios client & endpoint wrappers
@@ -180,6 +180,6 @@ During the development of **Quick Connect**, **Code0** was used as an AI coding 
 ### Specific Tasks Where Code0 Was Used
 1. **Mongoose Data Modeling & Rating Aggregation**: Designed the five interconnected schemas (`User`, `Vendor`, `Item`, `Order`, `Review`) and implemented `Review.calcAverageRating` Mongoose post-save/delete hooks (`server/models/Review.js`) so vendor ratings recalculate automatically whenever a customer submits a review.
 2. **JWT Authentication, RBAC & Stock-Safe Order API**: Implemented role-based middleware (`protect`, `authorize`, `validateRequest` in `server/middleware/authMiddleware.js`) and transactional stock validation/restoration logic in `server/controllers/orderController.js` when orders are placed or cancelled.
-3. **Multi-Vendor Cart, Fulfillment Toggle & Quick-Booking UI**: Built `CartContext.jsx`, the Checkout fulfillment toggle (**Home Delivery** vs. **Pick up from Shop**) in `CheckoutPage.jsx`, and the `QuickBookModal.jsx` workflow for rides and time-slot services.
+3. **Multi-Vendor Cart, Real-Time WebSockets & Quick-Booking UI**: Built `CartContext.jsx`, `QuickBookModal.jsx`, and JWT-authenticated Socket.IO rooms (`server/config/socket.js` + `SocketContext.jsx`) so incoming vendor orders, customer status updates, stock changes, and reviews stream live across dashboards without page refreshes.
 4. **Database Seeding & Atlas SRV DNS Troubleshooting**: Created both `seed.js` and `seedRandom.js` to populate realistic multi-city test records across all 8 categories, and diagnosed/resolved the Windows Node.js `querySrv ECONNREFUSED` DNS lookup failure for `mongodb+srv://` connections in `server/config/db.js`.
 5. **Pearl White Glassmorphic Theme Refactor**: Refactored the styling system (`client/src/index.css`, `utils/categories.js`) and all role-based pages (`DiscoveryHome`, `VendorDashboard`, `AdminDashboard`, `AccountHubPage`) from a dark theme to a high-contrast Pearl White palette with responsive layouts and Framer Motion transitions.

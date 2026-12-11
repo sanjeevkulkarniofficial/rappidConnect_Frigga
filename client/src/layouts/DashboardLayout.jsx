@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Zap, LogOut, Menu, X, Compass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
 const DashboardLayout = ({ title, subtitle, navItems, activeTab, onTabChange, children }) => {
   const { user, logout } = useAuth();
+  const { isConnected } = useSocket();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -126,6 +128,22 @@ const DashboardLayout = ({ title, subtitle, navItems, activeTab, onTabChange, ch
               {subtitle && <p className="text-xs sm:text-sm text-slate-500">{subtitle}</p>}
             </div>
           </div>
+
+          <span
+            title={isConnected ? 'WebSocket connected' : 'Connecting...'}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border shrink-0 ${
+              isConnected
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-slate-100 border-slate-200 text-slate-500'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+              }`}
+            />
+            {isConnected ? 'Live Sync' : 'Reconnecting'}
+          </span>
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">{children}</main>

@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 const Order = require('../models/Order');
+const { emitToRooms } = require('../config/socket');
 
 exports.getAnalytics = async (req, res) => {
   try {
@@ -138,6 +139,12 @@ exports.toggleVendorVerify = async (req, res) => {
       req.body.isVerified !== undefined ? Boolean(req.body.isVerified) : !vendor.isVerified;
     await vendor.save();
 
+    emitToRooms(
+      ['public:discovery', `vendorWatch:${vendor._id.toString()}`, `vendor:${vendor._id.toString()}`, 'role:admin'],
+      'vendor:updated',
+      { vendor }
+    );
+
     return res.status(200).json({ vendor });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to update vendor verification' });
@@ -179,6 +186,11 @@ exports.toggleUserActive = async (req, res) => {
 
     user.isActive = req.body.isActive !== undefined ? Boolean(req.body.isActive) : !user.isActive;
     await user.save();
+
+    emitToRooms([`user:${user._id.toString()}`, 'role:admin'], 'account:status', {
+      userId: user._id.toString(),
+      isActive: user.isActive,
+    });
 
     return res.status(200).json({ user });
   } catch (error) {

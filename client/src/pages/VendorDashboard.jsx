@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { MetricCardSkeleton } from '../components/SkeletonLoader';
 import { itemAPI, orderAPI, vendorAPI } from '../services/api';
+import { useSocket } from '../context/SocketContext';
 import { formatPrice, STATUS_COLORS, VENDOR_CATEGORIES } from '../utils/categories';
 
 const INITIAL_ITEM_FORM = {
@@ -34,6 +35,7 @@ const INITIAL_ITEM_FORM = {
 };
 
 const VendorDashboard = () => {
+  const { socket } = useSocket();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [vendorProfile, setVendorProfile] = useState(null);
@@ -71,6 +73,56 @@ const VendorDashboard = () => {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleOrderCreated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => (prev.some((o) => o._id === order._id) ? prev : [order, ...prev]));
+      toast.success(`New ${order.fulfillmentMethod} request from ${order.customerId?.name || 'Customer'}!`);
+    };
+
+    const handleOrderUpdated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? order : o)));
+    };
+
+    const handleInventoryUpdated = async ({ action, item, itemId }) => {
+      if (action === 'created' && item) {
+        setItems((prev) => (prev.some((i) => i._id === item._id) ? prev : [item, ...prev]));
+      } else if (action === 'updated' && item) {
+        setItems((prev) => prev.map((i) => (i._id === item._id ? item : i)));
+      } else if (action === 'deleted' && itemId) {
+        setItems((prev) => prev.filter((i) => i._id !== itemId));
+      } else {
+        try {
+          const iRes = await itemAPI.getMyItems();
+          setItems(iRes.data.items || []);
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const handleVendorUpdated = ({ vendor }) => {
+      if (vendor) {
+        setVendorProfile((prev) => ({ ...prev, ...vendor }));
+      }
+    };
+
+    socket.on('order:created', handleOrderCreated);
+    socket.on('order:updated', handleOrderUpdated);
+    socket.on('inventory:updated', handleInventoryUpdated);
+    socket.on('vendor:updated', handleVendorUpdated);
+
+    return () => {
+      socket.off('order:created', handleOrderCreated);
+      socket.off('order:updated', handleOrderUpdated);
+      socket.off('inventory:updated', handleInventoryUpdated);
+      socket.off('vendor:updated', handleVendorUpdated);
+    };
+  }, [socket]);
 
   const metrics = useMemo(() => {
     const pendingCount = orders.filter((o) => o.status === 'Pending').length;

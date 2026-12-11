@@ -18,11 +18,13 @@ import CustomerLayout from '../layouts/CustomerLayout';
 import OrderStatusTracker from '../components/OrderStatusTracker';
 import ReviewModal from '../components/ReviewModal';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import { orderAPI, userAPI } from '../services/api';
 import { formatPrice, STATUS_COLORS } from '../utils/categories';
 
 const AccountHubPage = () => {
   const { user, setUser } = useAuth();
+  const { socket } = useSocket();
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +56,29 @@ const AccountHubPage = () => {
   useEffect(() => {
     loadOrders();
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleOrderCreated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => (prev.some((o) => o._id === order._id) ? prev : [order, ...prev]));
+    };
+
+    const handleOrderUpdated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? order : o)));
+      toast.success(`Order status updated to "${order.status}"`);
+    };
+
+    socket.on('order:created', handleOrderCreated);
+    socket.on('order:updated', handleOrderUpdated);
+
+    return () => {
+      socket.off('order:created', handleOrderCreated);
+      socket.off('order:updated', handleOrderUpdated);
+    };
+  }, [socket]);
 
   const handleCancelOrder = async (orderId) => {
     try {

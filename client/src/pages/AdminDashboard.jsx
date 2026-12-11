@@ -14,9 +14,11 @@ import toast from 'react-hot-toast';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { MetricCardSkeleton } from '../components/SkeletonLoader';
 import { adminAPI } from '../services/api';
+import { useSocket } from '../context/SocketContext';
 import { formatPrice, STATUS_COLORS, VENDOR_CATEGORIES } from '../utils/categories';
 
 const AdminDashboard = () => {
+  const { socket } = useSocket();
   const [activeTab, setActiveTab] = useState('analytics');
   const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState(null);
@@ -52,6 +54,47 @@ const AdminDashboard = () => {
   useEffect(() => {
     loadAdminData();
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const refreshAnalytics = async () => {
+      try {
+        const aRes = await adminAPI.getAnalytics();
+        setAnalytics(aRes.data);
+      } catch {
+        // ignore
+      }
+    };
+
+    const handleOrderCreated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => (prev.some((o) => o._id === order._id) ? prev : [order, ...prev]));
+      refreshAnalytics();
+    };
+
+    const handleOrderUpdated = ({ order }) => {
+      if (!order) return;
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? order : o)));
+      refreshAnalytics();
+    };
+
+    const handleVendorUpdated = ({ vendor }) => {
+      if (!vendor) return;
+      setVendors((prev) => prev.map((v) => (v._id === vendor._id ? { ...v, ...vendor } : v)));
+      refreshAnalytics();
+    };
+
+    socket.on('order:created', handleOrderCreated);
+    socket.on('order:updated', handleOrderUpdated);
+    socket.on('vendor:updated', handleVendorUpdated);
+
+    return () => {
+      socket.off('order:created', handleOrderCreated);
+      socket.off('order:updated', handleOrderUpdated);
+      socket.off('vendor:updated', handleVendorUpdated);
+    };
+  }, [socket]);
 
   const handleToggleVerify = async (vendorId) => {
     try {

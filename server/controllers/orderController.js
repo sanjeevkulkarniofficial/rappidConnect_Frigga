@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const Vendor = require('../models/Vendor');
 const Item = require('../models/Item');
 const User = require('../models/User');
+const { emitToRooms } = require('../config/socket');
 
 exports.createOrder = async (req, res) => {
   try {
@@ -99,6 +100,20 @@ exports.createOrder = async (req, res) => {
       .populate('vendorId', 'businessName category phone address area city imageUrl')
       .populate('customerId', 'name email phone');
 
+    emitToRooms(
+      [`vendor:${vendor._id.toString()}`, `user:${req.user._id.toString()}`, 'role:admin'],
+      'order:created',
+      { order: populated }
+    );
+
+    if (orderType === 'product_order') {
+      emitToRooms(
+        [`vendor:${vendor._id.toString()}`, `vendorWatch:${vendor._id.toString()}`],
+        'inventory:updated',
+        { vendorId: vendor._id.toString(), action: 'stock_changed' }
+      );
+    }
+
     return res.status(201).json({ order: populated });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to place order' });
@@ -145,7 +160,22 @@ exports.cancelMyOrder = async (req, res) => {
     }
 
     const populated = await Order.findById(order._id)
-      .populate('vendorId', 'businessName category phone address area city imageUrl');
+      .populate('vendorId', 'businessName category phone address area city imageUrl')
+      .populate('customerId', 'name email phone');
+
+    emitToRooms(
+      [`vendor:${order.vendorId.toString()}`, `user:${order.customerId.toString()}`, 'role:admin'],
+      'order:updated',
+      { order: populated }
+    );
+
+    if (order.orderType === 'product_order') {
+      emitToRooms(
+        [`vendor:${order.vendorId.toString()}`, `vendorWatch:${order.vendorId.toString()}`],
+        'inventory:updated',
+        { vendorId: order.vendorId.toString(), action: 'stock_changed' }
+      );
+    }
 
     return res.status(200).json({ order: populated });
   } catch (error) {
@@ -210,7 +240,22 @@ exports.updateOrderStatus = async (req, res) => {
     }
 
     const populated = await Order.findById(order._id)
-      .populate('customerId', 'name email phone');
+      .populate('customerId', 'name email phone')
+      .populate('vendorId', 'businessName category phone address area city imageUrl');
+
+    emitToRooms(
+      [`user:${order.customerId.toString()}`, `vendor:${vendor._id.toString()}`, 'role:admin'],
+      'order:updated',
+      { order: populated }
+    );
+
+    if (status === 'Cancelled' && order.orderType === 'product_order') {
+      emitToRooms(
+        [`vendor:${vendor._id.toString()}`, `vendorWatch:${vendor._id.toString()}`],
+        'inventory:updated',
+        { vendorId: vendor._id.toString(), action: 'stock_changed' }
+      );
+    }
 
     return res.status(200).json({ order: populated });
   } catch (error) {

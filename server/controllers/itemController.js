@@ -1,5 +1,6 @@
 const Item = require('../models/Item');
 const Vendor = require('../models/Vendor');
+const { emitToRooms } = require('../config/socket');
 
 exports.getItemsByVendor = async (req, res) => {
   try {
@@ -41,6 +42,12 @@ exports.createItem = async (req, res) => {
       imageUrl: imageUrl || '',
     });
 
+    emitToRooms(
+      [`vendor:${vendor._id.toString()}`, `vendorWatch:${vendor._id.toString()}`],
+      'inventory:updated',
+      { vendorId: vendor._id.toString(), action: 'created', item }
+    );
+
     return res.status(201).json({ item });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to create item' });
@@ -67,6 +74,11 @@ exports.updateItem = async (req, res) => {
     });
 
     await item.save();
+    emitToRooms(
+      [`vendor:${vendor._id.toString()}`, `vendorWatch:${vendor._id.toString()}`],
+      'inventory:updated',
+      { vendorId: vendor._id.toString(), action: 'updated', item }
+    );
     return res.status(200).json({ item });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to update item' });
@@ -86,6 +98,11 @@ exports.deleteItem = async (req, res) => {
     }
 
     await item.deleteOne();
+    emitToRooms(
+      [`vendor:${vendor._id.toString()}`, `vendorWatch:${vendor._id.toString()}`],
+      'inventory:updated',
+      { vendorId: vendor._id.toString(), action: 'deleted', itemId: req.params.id }
+    );
     return res.status(200).json({ message: 'Item removed successfully', id: req.params.id });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to delete item' });
