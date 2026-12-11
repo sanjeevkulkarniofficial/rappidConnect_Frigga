@@ -159,6 +159,7 @@ const DiscoveryHome = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search shops, cabs, salons..."
+                aria-label="Search providers"
                 className="input-cyber w-full rounded-xl pl-10 pr-4 py-2.5 text-sm"
               />
             </div>
@@ -168,6 +169,7 @@ const DiscoveryHome = () => {
                 <select
                   value={selectedCity}
                   onChange={(e) => handleCityChange(e.target.value)}
+                  aria-label="Filter by City"
                   className="bg-transparent text-slate-800 w-full focus:outline-none"
                 >
                   <option value="All" className="bg-white">All Cities</option>
@@ -180,6 +182,7 @@ const DiscoveryHome = () => {
                 <select
                   value={selectedArea}
                   onChange={(e) => setSelectedArea(e.target.value)}
+                  aria-label="Filter by Area"
                   className="flex-1 input-cyber rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="All" className="bg-white">All Areas</option>
@@ -257,7 +260,15 @@ const DiscoveryHome = () => {
         </section>
 
         {/* Vendor Listings Grid */}
-        <section>
+        <section aria-labelledby="providers-heading">
+          <div className="flex items-center justify-between mb-4">
+            <h2 id="providers-heading" className="text-lg font-display font-bold text-slate-900">
+              {selectedCategory === 'All' ? 'Available Local Providers' : `${selectedCategory} Providers`}
+            </h2>
+            {!loading && (
+              <span className="text-xs text-slate-500">{vendors.length} result(s)</span>
+            )}
+          </div>
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, idx) => (

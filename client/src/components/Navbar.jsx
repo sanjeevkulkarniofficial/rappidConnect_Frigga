@@ -38,7 +38,7 @@ const Navbar = ({
   return (
     <header className="sticky top-0 z-40 glass-panel border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        <Link to="/" className="shrink-0">
+        <Link to="/" className="shrink-0" aria-label="RapidConnect Home">
           <BrandLogo size="md" subtitle="City OS" hideTextOnMobile />
         </Link>
 
@@ -86,6 +86,7 @@ const Navbar = ({
                 value={searchQuery}
                 onChange={(e) => onSearchChange?.(e.target.value)}
                 placeholder="Search shops, salons, cabs, daily essentials..."
+                aria-label="Search providers"
                 className="input-cyber w-full rounded-xl pl-10 pr-4 py-2 text-sm"
               />
             </div>

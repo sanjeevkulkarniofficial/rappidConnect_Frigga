@@ -76,7 +76,7 @@ const SignupPage = () => {
         <div className="absolute top-12 -left-16 w-80 h-80 rounded-full bg-violet-400/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-12 right-0 w-80 h-80 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
 
-        <Link to="/" className="relative z-10 w-fit">
+        <Link to="/" className="relative z-10 w-fit" aria-label="RapidConnect Home">
           <BrandLogo size="lg" />
         </Link>
 

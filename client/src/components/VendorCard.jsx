@@ -2,19 +2,19 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Star, Clock, BadgeCheck, Truck, Store, ArrowUpRight } from 'lucide-react';
-import { CATEGORY_META, safeImageUrl } from '../utils/categories';
+import { CATEGORY_META, optimizeImageUrl } from '../utils/categories';
 
 const VendorCard = ({ vendor, index = 0 }) => {
   const [imgError, setImgError] = useState(false);
   const meta = CATEGORY_META[vendor.category] || CATEGORY_META.Shopkeeper;
   const Icon = meta.icon;
-  const validImage = safeImageUrl(vendor.imageUrl);
+  const validImage = optimizeImageUrl(vendor.imageUrl, 480);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.3) }}
+      transition={{ duration: 0.2, delay: Math.min(index * 0.03, 0.2) }}
     >
       <Link
         to={`/vendors/${vendor._id}`}
@@ -25,6 +25,11 @@ const VendorCard = ({ vendor, index = 0 }) => {
             <img
               src={validImage}
               alt={vendor.businessName}
+              width={480}
+              height={270}
+              loading={index < 3 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={index === 0 ? 'high' : 'auto'}
               onError={() => setImgError(true)}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />

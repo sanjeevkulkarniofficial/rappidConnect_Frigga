@@ -71,10 +71,20 @@ export const CATEGORY_META = {
 
 export const RIDE_CATEGORIES = ['Cab', 'Auto', 'Driver'];
 
-export const safeImageUrl = (url) => {
+const safeImageUrl = (url) => {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
   return /^https?:\/\/.+/i.test(trimmed) ? trimmed : '';
+};
+
+export const optimizeImageUrl = (url, width = 480) => {
+  const safe = safeImageUrl(url);
+  if (!safe) return '';
+  if (safe.includes('images.unsplash.com')) {
+    const base = safe.split('?')[0];
+    return `${base}?auto=format&fit=crop&w=${width}&q=70`;
+  }
+  return safe;
 };
 
 export const formatPrice = (amount) => {

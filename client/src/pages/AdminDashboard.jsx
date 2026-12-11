@@ -291,6 +291,7 @@ const AdminDashboard = () => {
                 <select
                   value={vendorCategory}
                   onChange={(e) => setVendorCategory(e.target.value)}
+                  aria-label="Filter vendors by category"
                   className="input-cyber rounded-xl px-3.5 py-2 text-sm"
                 >
                   <option value="All" className="bg-white">All Categories</option>
@@ -301,6 +302,7 @@ const AdminDashboard = () => {
                 <select
                   value={vendorCity}
                   onChange={(e) => setVendorCity(e.target.value)}
+                  aria-label="Filter vendors by city"
                   className="input-cyber rounded-xl px-3.5 py-2 text-sm"
                 >
                   <option value="All" className="bg-white">All Cities</option>

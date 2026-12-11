@@ -19,7 +19,7 @@ const DashboardLayout = ({ title, subtitle, navItems, activeTab, onTabChange, ch
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-        <Link to="/">
+        <Link to="/" aria-label="RapidConnect Home">
           <BrandLogo size="sm" subtitle={`${user?.role || ''} Portal`} />
         </Link>
         <button

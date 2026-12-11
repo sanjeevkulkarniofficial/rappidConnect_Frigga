@@ -23,7 +23,7 @@ import { vendorAPI, itemAPI } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { CATEGORY_META, formatPrice, RIDE_CATEGORIES, safeImageUrl } from '../utils/categories';
+import { CATEGORY_META, formatPrice, RIDE_CATEGORIES, optimizeImageUrl } from '../utils/categories';
 
 const VendorProfilePage = () => {
   const { id } = useParams();
@@ -148,7 +148,7 @@ const VendorProfilePage = () => {
   const meta = CATEGORY_META[vendor.category] || CATEGORY_META.Shopkeeper;
   const CategoryIcon = meta.icon;
   const isRideVendor = RIDE_CATEGORIES.includes(vendor.category);
-  const validImage = safeImageUrl(vendor.imageUrl);
+  const validImage = optimizeImageUrl(vendor.imageUrl, 1100);
 
   return (
     <CustomerLayout>
@@ -172,6 +172,8 @@ const VendorProfilePage = () => {
               <img
                 src={validImage}
                 alt={vendor.businessName}
+                decoding="async"
+                fetchPriority="high"
                 onError={() => setImgError(true)}
                 className="w-full h-full object-cover"
               />

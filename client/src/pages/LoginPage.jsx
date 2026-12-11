@@ -42,7 +42,7 @@ const LoginPage = () => {
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-violet-400/15 blur-3xl pointer-events-none" />
 
-        <Link to="/" className="relative z-10 w-fit">
+        <Link to="/" className="relative z-10 w-fit" aria-label="RapidConnect Home">
           <BrandLogo size="lg" />
         </Link>
 
