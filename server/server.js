@@ -42,7 +42,7 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
-    service: 'Quick Connect API',
+    service: 'RapidConnect API',
     realtime: 'socket.io',
     timestamp: new Date().toISOString(),
   });
@@ -78,7 +78,7 @@ const PORT = process.env.PORT || 5000;
 connectDB()
   .then(() => {
     httpServer.listen(PORT, () => {
-      console.log(`Quick Connect server + WebSockets listening on port ${PORT}`);
+      console.log(`RapidConnect server + WebSockets listening on port ${PORT}`);
     });
   })
   .catch((err) => {

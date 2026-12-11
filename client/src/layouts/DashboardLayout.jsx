@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Zap, LogOut, Menu, X, Compass } from 'lucide-react';
+import { LogOut, Menu, X, Compass } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 
@@ -18,18 +19,8 @@ const DashboardLayout = ({ title, subtitle, navItems, activeTab, onTabChange, ch
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_16px_rgba(6,182,212,0.3)]">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <span className="font-display font-bold text-base text-slate-900">
-              Quick<span className="text-cyan-600">Connect</span>
-            </span>
-            <span className="block text-[10px] uppercase tracking-widest text-violet-700 font-semibold">
-              {user?.role} Portal
-            </span>
-          </div>
+        <Link to="/">
+          <BrandLogo size="sm" subtitle={`${user?.role || ''} Portal`} />
         </Link>
         <button
           onClick={() => setMobileOpen(false)}

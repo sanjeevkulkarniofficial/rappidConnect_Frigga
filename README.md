@@ -1,6 +1,6 @@
-# Quick Connect — Hyperlocal City Discovery, Ordering & Booking Platform
+# RapidConnect — Hyperlocal City Discovery, Ordering & Booking Platform
 
-**Quick Connect** is a full-stack **MERN** (MongoDB, Express.js, React + Vite, Node.js) web application built to help newcomers moving into a city instantly discover and connect with nearby daily essentials, shopkeepers, salons, banks, cabs, autos, personal drivers, and hotels—supporting **Home Delivery**, **Pick up from Shop**, and instant ride or appointment bookings.
+**RapidConnect** is a full-stack **MERN** (MongoDB, Express.js, React + Vite, Node.js) web application built to help newcomers moving into a city instantly discover and connect with nearby daily essentials, shopkeepers, salons, banks, cabs, autos, personal drivers, and hotels—supporting **Home Delivery**, **Pick up from Shop**, and instant ride or appointment bookings.
 
 - **GitHub Repository**: https://github.com/sanjeevkulkarniofficial/connect_quick_Frigga
 - **Local App URL (Frontend)**: `http://localhost:5173`
@@ -175,7 +175,7 @@ You can sign in directly or use the one-click **Quick Demo Credentials** buttons
 
 ## AI Development Experience — Using Code0
 
-During the development of **Quick Connect**, **Code0** was used as an AI coding assistant to accelerate scaffolding, tighten backend validation and security, iterate on UI/UX polish, and troubleshoot environment-specific issues while maintaining clean modular code.
+During the development of **RapidConnect**, **Code0** was used as an AI coding assistant to accelerate scaffolding, tighten backend validation and security, iterate on UI/UX polish, and troubleshoot environment-specific issues while maintaining clean modular code.
 
 ### Specific Tasks Where Code0 Was Used
 1. **Mongoose Data Modeling & Rating Aggregation**: Designed the five interconnected schemas (`User`, `Vendor`, `Item`, `Order`, `Review`) and implemented `Review.calcAverageRating` Mongoose post-save/delete hooks (`server/models/Review.js`) so vendor ratings recalculate automatically whenever a customer submits a review.

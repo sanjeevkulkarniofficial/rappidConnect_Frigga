@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Zap,
   Search,
   MapPin,
   ShoppingCart,
@@ -9,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
 } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSocket } from '../context/SocketContext';
@@ -38,18 +38,8 @@ const Navbar = ({
   return (
     <header className="sticky top-0 z-40 glass-panel border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_16px_rgba(6,182,212,0.3)]">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
-          <div className="hidden sm:block">
-            <span className="font-display font-bold text-lg tracking-tight text-slate-900">
-              Quick<span className="text-cyan-600">Connect</span>
-            </span>
-            <span className="block text-[10px] uppercase tracking-[0.2em] text-slate-500 -mt-1">
-              City OS
-            </span>
-          </div>
+        <Link to="/" className="shrink-0">
+          <BrandLogo size="md" subtitle="City OS" hideTextOnMobile />
         </Link>
 
         {showFilters && (

@@ -16,7 +16,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
       <div className="min-h-screen cyber-bg flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full border-2 border-cyan-500/30 border-t-cyan-600 animate-spin" />
-          <p className="text-sm text-slate-600 tracking-wide">Initializing Quick Connect...</p>
+          <p className="text-sm text-slate-600 tracking-wide">Initializing RapidConnect...</p>
         </div>
       </div>
     );

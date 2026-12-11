@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Zap,
   User,
   Store,
   Mail,
@@ -13,6 +12,7 @@ import {
   ArrowRight,
   CheckCircle2,
 } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { VENDOR_CATEGORIES } from '../utils/categories';
@@ -76,13 +76,8 @@ const SignupPage = () => {
         <div className="absolute top-12 -left-16 w-80 h-80 rounded-full bg-violet-400/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-12 right-0 w-80 h-80 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
 
-        <Link to="/" className="relative z-10 flex items-center gap-3 w-fit">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.35)]">
-            <Zap className="w-6 h-6 text-white" />
-          </div>
-          <span className="font-display font-bold text-2xl text-slate-900">
-            Quick<span className="text-cyan-600">Connect</span>
-          </span>
+        <Link to="/" className="relative z-10 w-fit">
+          <BrandLogo size="lg" />
         </Link>
 
         <div className="relative z-10 space-y-6">
@@ -119,7 +114,7 @@ const SignupPage = () => {
           className="glass-panel w-full max-w-xl rounded-3xl p-7 sm:p-9 shadow-xl my-4"
         >
           <h2 className="text-2xl font-display font-bold text-slate-900">Create Your Account</h2>
-          <p className="text-sm text-slate-500 mt-1">Choose how you want to use Quick Connect.</p>
+          <p className="text-sm text-slate-500 mt-1">Choose how you want to use RapidConnect.</p>
 
           {/* Role selector */}
           <div className="grid grid-cols-2 gap-3 mt-5">
@@ -323,7 +318,7 @@ const SignupPage = () => {
               disabled={loading}
               className="btn-cyber w-full py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 mt-2"
             >
-              <span>{loading ? 'Creating Account...' : 'Launch Quick Connect'}</span>
+              <span>{loading ? 'Creating Account...' : 'Launch RapidConnect'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

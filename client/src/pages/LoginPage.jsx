@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Zap, Mail, Lock, ArrowRight, Sparkles, ShieldCheck, Store, User } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Sparkles, ShieldCheck, Store, User } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { getHomeRouteForRole } from '../components/ProtectedRoute';
@@ -41,13 +42,8 @@ const LoginPage = () => {
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-violet-400/15 blur-3xl pointer-events-none" />
 
-        <Link to="/" className="relative z-10 flex items-center gap-3 w-fit">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.35)]">
-            <Zap className="w-6 h-6 text-white" />
-          </div>
-          <span className="font-display font-bold text-2xl text-slate-900">
-            Quick<span className="text-cyan-600">Connect</span>
-          </span>
+        <Link to="/" className="relative z-10 w-fit">
+          <BrandLogo size="lg" />
         </Link>
 
         <div className="relative z-10 space-y-6 max-w-lg">
@@ -81,7 +77,7 @@ const LoginPage = () => {
         </div>
 
         <p className="relative z-10 text-xs text-slate-500">
-          Quick Connect Platform • Secure JWT & Role-Based Access
+          RapidConnect Platform • Secure JWT & Role-Based Access
         </p>
       </div>
 
@@ -92,16 +88,11 @@ const LoginPage = () => {
           animate={{ opacity: 1, y: 0 }}
           className="glass-panel w-full max-w-md rounded-3xl p-7 sm:p-9 shadow-xl"
         >
-          <div className="lg:hidden flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-display font-bold text-xl text-slate-900">
-              Quick<span className="text-cyan-600">Connect</span>
-            </span>
+          <div className="lg:hidden mb-6">
+            <BrandLogo size="md" />
           </div>
 
-          <h2 className="text-2xl font-display font-bold text-slate-900">Sign in to Quick Connect</h2>
+          <h2 className="text-2xl font-display font-bold text-slate-900">Sign in to RapidConnect</h2>
           <p className="text-sm text-slate-500 mt-1">
             Access your personalized Customer, Vendor, or Admin dashboard.
           </p>
@@ -174,7 +165,7 @@ const LoginPage = () => {
           </form>
 
           <p className="text-center text-sm text-slate-500 mt-6">
-            New to Quick Connect?{' '}
+            New to RapidConnect?{' '}
             <Link to="/signup" className="text-cyan-700 hover:text-cyan-600 font-semibold">
               Create an account
             </Link>
