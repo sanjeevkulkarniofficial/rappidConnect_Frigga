@@ -95,14 +95,61 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['Pending', 'Paid'],
+      enum: ['Pending', 'Paid', 'Refund Initiated'],
       default: 'Pending',
+    },
+    cancelledBy: {
+      type: String,
+      enum: ['customer', 'vendor', ''],
+      default: '',
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    cancelledAt: {
+      type: Date,
     },
   },
   { timestamps: true }
 );
 
+// Forward-only state machine: vendor can only decline/cancel at 'Pending' before confirming
+const getAllowedVendorTransitions = (order) => {
+  if (!order || ['Completed', 'Cancelled'].includes(order.status)) return [];
+
+  if (order.orderType === 'product_order') {
+    const dispatchStep =
+      order.fulfillmentMethod === 'Home Delivery' ? 'Out for Delivery' : 'Ready for Pickup';
+    switch (order.status) {
+      case 'Pending':
+        return ['Confirmed', 'Cancelled'];
+      case 'Confirmed':
+        return ['Preparing'];
+      case 'Preparing':
+        return [dispatchStep];
+      case 'Out for Delivery':
+      case 'Ready for Pickup':
+        return ['Completed'];
+      default:
+        return [];
+    }
+  }
+
+  // service_booking or ride_booking
+  switch (order.status) {
+    case 'Pending':
+      return ['Confirmed', 'Cancelled'];
+    case 'Confirmed':
+      return ['Completed'];
+    default:
+      return [];
+  }
+};
+
 const Order = mongoose.model('Order', orderSchema);
 Order.STATUSES = ORDER_STATUSES;
+Order.getAllowedVendorTransitions = getAllowedVendorTransitions;
 
 module.exports = Order;

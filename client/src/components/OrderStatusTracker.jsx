@@ -1,11 +1,39 @@
-import { Check, XCircle } from 'lucide-react';
+import { Check, XCircle, RotateCcw } from 'lucide-react';
 
-const OrderStatusTracker = ({ status, fulfillmentMethod }) => {
+const OrderStatusTracker = ({
+  status,
+  fulfillmentMethod,
+  cancelledBy,
+  cancellationReason,
+  paymentStatus,
+}) => {
   if (status === 'Cancelled') {
+    const actorLabel =
+      cancelledBy === 'vendor'
+        ? 'Declined by Vendor'
+        : cancelledBy === 'customer'
+        ? 'Cancelled by You'
+        : 'Order Cancelled';
+
     return (
-      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-        <XCircle className="w-4 h-4 shrink-0" />
-        <span>Order Cancelled</span>
+      <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <XCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            {actorLabel}
+          </span>
+          {paymentStatus === 'Refund Initiated' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 border border-violet-200 text-violet-800 text-[11px] font-semibold">
+              <RotateCcw className="w-3 h-3" />
+              Full Refund Initiated
+            </span>
+          )}
+        </div>
+        {cancellationReason && (
+          <p className="text-[11px] text-rose-700">
+            <strong>Reason:</strong> {cancellationReason}
+          </p>
+        )}
       </div>
     );
   }

@@ -348,7 +348,13 @@ const AdminDashboard = () => {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleToggleVerify(v._id)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold border transition-colors ${
+                            disabled={!v.isVerified && !isActive}
+                            title={
+                              !v.isVerified && !isActive
+                                ? 'Reactivate suspended vendor before verifying'
+                                : undefined
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                               v.isVerified
                                 ? 'bg-cyan-50 border-cyan-200 text-cyan-800'
                                 : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-300'
@@ -490,6 +496,12 @@ const AdminDashboard = () => {
                       {o.pickupLocation && (
                         <p className="text-[11px] text-slate-500">
                           Route: {o.pickupLocation} → {o.dropLocation}
+                        </p>
+                      )}
+                      {o.status === 'Cancelled' && o.cancellationReason && (
+                        <p className="text-[11px] text-rose-700">
+                          Cancelled ({o.cancelledBy || 'system'}): {o.cancellationReason}
+                          {o.paymentStatus === 'Refund Initiated' ? ' • Refund Initiated' : ''}
                         </p>
                       )}
                     </div>

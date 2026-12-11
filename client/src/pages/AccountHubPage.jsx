@@ -17,10 +17,16 @@ import toast from 'react-hot-toast';
 import CustomerLayout from '../layouts/CustomerLayout';
 import OrderStatusTracker from '../components/OrderStatusTracker';
 import ReviewModal from '../components/ReviewModal';
+import CancelReasonModal from '../components/CancelReasonModal';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { orderAPI, userAPI } from '../services/api';
-import { formatPrice, STATUS_COLORS } from '../utils/categories';
+import {
+  formatPrice,
+  STATUS_COLORS,
+  PAYMENT_STATUS_COLORS,
+  CUSTOMER_CANCEL_REASONS,
+} from '../utils/categories';
 
 const AccountHubPage = () => {
   const { user, setUser } = useAuth();
@@ -29,6 +35,8 @@ const AccountHubPage = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewVendor, setReviewVendor] = useState(null);
+  const [cancelOrderTarget, setCancelOrderTarget] = useState(null);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
 
   const [newAddress, setNewAddress] = useState({
     label: '',
@@ -89,13 +97,20 @@ const AccountHubPage = () => {
     };
   }, [socket]);
 
-  const handleCancelOrder = async (orderId) => {
+  const handleCancelOrder = async (reason) => {
+    if (!cancelOrderTarget) return;
+    setCancellingOrder(true);
     try {
-      const { data } = await orderAPI.cancelMyOrder(orderId);
-      setOrders((prev) => prev.map((o) => (o._id === orderId ? data.order : o)));
+      const { data } = await orderAPI.cancelMyOrder(cancelOrderTarget._id, {
+        cancellationReason: reason,
+      });
+      setOrders((prev) => prev.map((o) => (o._id === cancelOrderTarget._id ? data.order : o)));
       toast.success('Order cancelled');
+      setCancelOrderTarget(null);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to cancel order');
+    } finally {
+      setCancellingOrder(false);
     }
   };
 
@@ -230,9 +245,9 @@ const AccountHubPage = () => {
                       <p className="text-xs text-slate-500 mt-1">
                         Placed {new Date(order.createdAt).toLocaleString()} • Payment:{' '}
                         <span
-                          className={
-                            order.paymentStatus === 'Paid' ? 'text-emerald-700 font-medium' : 'text-amber-700 font-medium'
-                          }
+                          className={`font-medium ${
+                            PAYMENT_STATUS_COLORS[order.paymentStatus] || 'text-amber-700'
+                          }`}
                         >
                           {order.paymentStatus}
                         </span>
@@ -298,12 +313,15 @@ const AccountHubPage = () => {
                   <OrderStatusTracker
                     status={order.status}
                     fulfillmentMethod={order.fulfillmentMethod}
+                    cancelledBy={order.cancelledBy}
+                    cancellationReason={order.cancellationReason}
+                    paymentStatus={order.paymentStatus}
                   />
 
                   <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                     {order.status === 'Pending' && (
                       <button
-                        onClick={() => handleCancelOrder(order._id)}
+                        onClick={() => setCancelOrderTarget(order)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold"
                       >
                         <XCircle className="w-3.5 h-3.5" />
@@ -442,6 +460,23 @@ const AccountHubPage = () => {
         isOpen={Boolean(reviewVendor)}
         onClose={() => setReviewVendor(null)}
         vendor={reviewVendor}
+      />
+
+      <CancelReasonModal
+        isOpen={Boolean(cancelOrderTarget)}
+        onClose={() => setCancelOrderTarget(null)}
+        title="Cancel Pending Order"
+        subtitle={
+          cancelOrderTarget
+            ? `${cancelOrderTarget.vendorId?.businessName || 'Vendor'} • ${formatPrice(
+                cancelOrderTarget.totalAmount
+              )}`
+            : ''
+        }
+        policyNotice="Orders can only be cancelled while Pending (before vendor confirmation). Any online payment will automatically initiate a full refund."
+        presetReasons={CUSTOMER_CANCEL_REASONS}
+        onConfirm={handleCancelOrder}
+        submitting={cancellingOrder}
       />
     </CustomerLayout>
   );

@@ -39,11 +39,19 @@ const CheckoutPage = () => {
   useEffect(() => {
     const defaults = {};
     groupedByVendor.forEach((group) => {
-      defaults[group.vendorId] = group.supportsDelivery
-        ? 'Home Delivery'
-        : 'Pick up from Shop';
+      if (group.supportsDelivery) defaults[group.vendorId] = 'Home Delivery';
+      else if (group.supportsPickup) defaults[group.vendorId] = 'Pick up from Shop';
+      else defaults[group.vendorId] = '';
     });
-    setFulfillmentByVendor((prev) => ({ ...defaults, ...prev }));
+    setFulfillmentByVendor((prev) => {
+      const next = { ...defaults };
+      groupedByVendor.forEach((g) => {
+        const chosen = prev[g.vendorId];
+        if (chosen === 'Home Delivery' && g.supportsDelivery) next[g.vendorId] = chosen;
+        if (chosen === 'Pick up from Shop' && g.supportsPickup) next[g.vendorId] = chosen;
+      });
+      return next;
+    });
   }, [groupedByVendor]);
 
   useEffect(() => {
@@ -69,6 +77,14 @@ const CheckoutPage = () => {
 
   const handlePlaceOrders = async () => {
     if (groupedByVendor.length === 0) return;
+
+    const unsupportedGroup = groupedByVendor.find((g) => !fulfillmentByVendor[g.vendorId]);
+    if (unsupportedGroup) {
+      toast.error(
+        `${unsupportedGroup.vendorName} currently supports neither Home Delivery nor Shop Pickup. Please remove its items from your cart.`
+      );
+      return;
+    }
 
     const needsAddress = groupedByVendor.some(
       (g) => fulfillmentByVendor[g.vendorId] === 'Home Delivery'

@@ -94,3 +94,34 @@ export const STATUS_COLORS = {
   Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   Cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
 };
+
+export const PAYMENT_STATUS_COLORS = {
+  Paid: 'text-emerald-700',
+  Pending: 'text-amber-700',
+  'Refund Initiated': 'text-violet-700',
+};
+
+export const ALLOWED_ITEM_TYPES_BY_CATEGORY = {
+  Shopkeeper: ['product', 'service'],
+  'Daily Essentials': ['product'],
+  Salon: ['service'],
+  Bank: ['service'],
+  Hotel: ['service'],
+  Cab: ['ride'],
+  Auto: ['ride'],
+  Driver: ['ride', 'service'],
+};
+
+export const VENDOR_CANCEL_REASONS = [
+  'Item currently out of stock',
+  'Store / kitchen closed early',
+  'No driver or staff available for this slot',
+  'Delivery address outside serviceable zone',
+];
+
+export const CUSTOMER_CANCEL_REASONS = [
+  'Ordered by mistake',
+  'Changed my delivery or pickup plan',
+  'Found a faster alternative',
+  'Scheduled time no longer works',
+];

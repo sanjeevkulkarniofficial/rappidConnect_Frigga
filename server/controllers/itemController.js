@@ -24,12 +24,30 @@ exports.getMyItems = async (req, res) => {
   }
 };
 
+const ALLOWED_TYPES_BY_CATEGORY = {
+  Shopkeeper: ['product', 'service'],
+  'Daily Essentials': ['product'],
+  Salon: ['service'],
+  Bank: ['service'],
+  Hotel: ['service'],
+  Cab: ['ride'],
+  Auto: ['ride'],
+  Driver: ['ride', 'service'],
+};
+
 exports.createItem = async (req, res) => {
   try {
     const vendor = await Vendor.findOne({ userId: req.user._id });
     if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
 
     const { name, type, description, price, quantity, unit, isAvailable, imageUrl } = req.body;
+
+    const allowedTypes = ALLOWED_TYPES_BY_CATEGORY[vendor.category] || ['product', 'service', 'ride'];
+    if (!allowedTypes.includes(type)) {
+      return res.status(400).json({
+        message: `Vendors in category '${vendor.category}' can only list: ${allowedTypes.join(', ')}`,
+      });
+    }
 
     if (imageUrl !== undefined && !isSafeHttpUrl(imageUrl)) {
       return res.status(400).json({ message: 'Image URL must start with http:// or https://' });
@@ -69,6 +87,15 @@ exports.updateItem = async (req, res) => {
 
     if (item.vendorId.toString() !== vendor._id.toString()) {
       return res.status(403).json({ message: 'Not authorized to modify this item' });
+    }
+
+    if (req.body.type !== undefined) {
+      const allowedTypes = ALLOWED_TYPES_BY_CATEGORY[vendor.category] || ['product', 'service', 'ride'];
+      if (!allowedTypes.includes(req.body.type)) {
+        return res.status(400).json({
+          message: `Vendors in category '${vendor.category}' can only list: ${allowedTypes.join(', ')}`,
+        });
+      }
     }
 
     if (req.body.imageUrl !== undefined && !isSafeHttpUrl(req.body.imageUrl)) {

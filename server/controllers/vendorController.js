@@ -154,6 +154,19 @@ exports.updateMyVendorProfile = async (req, res) => {
       }
     });
 
+    // Enforce logical fulfillment capabilities per category
+    if (['Cab', 'Auto', 'Driver'].includes(vendor.category)) {
+      vendor.supportsDelivery = false;
+      vendor.supportsPickup = false;
+    } else if (['Salon', 'Bank', 'Hotel'].includes(vendor.category)) {
+      vendor.supportsDelivery = false;
+      vendor.supportsPickup = true;
+    } else if (!vendor.supportsDelivery && !vendor.supportsPickup) {
+      return res.status(400).json({
+        message: 'Retail vendors must support at least Home Delivery or Pick up from Shop.',
+      });
+    }
+
     await vendor.save();
     emitToRooms(
       ['public:discovery', `vendorWatch:${vendor._id.toString()}`, `vendor:${vendor._id.toString()}`, 'role:admin'],

@@ -65,13 +65,12 @@ exports.createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Pickup and drop locations are required for ride bookings' });
     }
 
-    // Aggregate quantities per itemId so duplicate entries cannot bypass stock checks
     const aggregatedQuantities = new Map();
     for (const reqItem of items) {
       if (!mongoose.isValidObjectId(reqItem.itemId)) {
         return res.status(400).json({ message: 'Invalid itemId format in order' });
       }
-      const qty = Math.max(1, Math.floor(Number(reqItem.quantity) || 1));
+      const qty = Math.min(100, Math.max(1, Math.floor(Number(reqItem.quantity) || 1)));
       const key = reqItem.itemId.toString();
       aggregatedQuantities.set(key, (aggregatedQuantities.get(key) || 0) + qty);
     }
@@ -179,10 +178,24 @@ exports.cancelMyOrder = async (req, res) => {
     }
 
     if (order.status !== 'Pending') {
-      return res.status(400).json({ message: 'Only pending orders can be cancelled' });
+      return res.status(400).json({
+        message: `Cannot cancel once order is '${order.status}'. Cancellations are only allowed while Pending.`,
+      });
+    }
+
+    const reason = (req.body?.cancellationReason || '').trim();
+    if (reason && reason.length < 4) {
+      return res.status(400).json({ message: 'Cancellation reason must be at least 4 characters' });
     }
 
     order.status = 'Cancelled';
+    order.cancelledBy = 'customer';
+    order.cancellationReason = reason || 'Cancelled by customer prior to confirmation';
+    order.cancelledAt = new Date();
+    if (order.paymentStatus === 'Paid') {
+      order.paymentStatus = 'Refund Initiated';
+    }
+
     await order.save();
     await restoreOrderStock(order);
 
@@ -227,7 +240,7 @@ exports.getVendorOrders = async (req, res) => {
 
 exports.updateOrderStatus = async (req, res) => {
   try {
-    const { status, paymentStatus } = req.body;
+    const { status, paymentStatus, cancellationReason } = req.body;
     const vendor = await Vendor.findOne({ userId: req.user._id });
     if (!vendor) return res.status(404).json({ message: 'Vendor profile not found' });
 
@@ -243,16 +256,41 @@ exports.updateOrderStatus = async (req, res) => {
     }
 
     if (['Completed', 'Cancelled'].includes(order.status)) {
-      return res.status(400).json({ message: `Order is already ${order.status}` });
+      return res.status(400).json({ message: `Order is already ${order.status} and cannot be modified` });
     }
 
-    order.status = status;
-    if (paymentStatus && ['Pending', 'Paid'].includes(paymentStatus)) {
+    const allowedNext = Order.getAllowedVendorTransitions(order);
+    if (!allowedNext.includes(status)) {
+      if (status === 'Cancelled') {
+        return res.status(400).json({
+          message: `Cancellation policy violation: orders cannot be cancelled by the vendor after reaching '${order.status}'. Only Pending orders may be declined with a valid reason.`,
+        });
+      }
+      return res.status(400).json({
+        message: `Invalid stage transition from '${order.status}' to '${status}'. Allowed next stage(s): ${allowedNext.join(', ')}.`,
+      });
+    }
+
+    if (status === 'Cancelled') {
+      const trimmedReason = (cancellationReason || '').trim();
+      if (trimmedReason.length < 5) {
+        return res.status(400).json({
+          message: 'A clear cancellation reason (minimum 5 characters) is mandatory when declining an order.',
+        });
+      }
+      order.cancelledBy = 'vendor';
+      order.cancellationReason = trimmedReason;
+      order.cancelledAt = new Date();
+      if (order.paymentStatus === 'Paid') {
+        order.paymentStatus = 'Refund Initiated';
+      }
+    } else if (paymentStatus && ['Pending', 'Paid'].includes(paymentStatus)) {
       order.paymentStatus = paymentStatus;
     } else if (status === 'Completed') {
       order.paymentStatus = 'Paid';
     }
 
+    order.status = status;
     await order.save();
 
     if (status === 'Cancelled') {

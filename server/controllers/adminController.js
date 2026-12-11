@@ -142,8 +142,16 @@ exports.toggleVendorVerify = async (req, res) => {
     const vendor = await Vendor.findById(req.params.id).populate('userId', 'name email phone isActive');
     if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
 
-    vendor.isVerified =
+    const nextVerify =
       req.body.isVerified !== undefined ? Boolean(req.body.isVerified) : !vendor.isVerified;
+
+    if (nextVerify && vendor.userId && vendor.userId.isActive === false) {
+      return res.status(400).json({
+        message: 'Cannot verify a suspended vendor account. Reactivate the account first.',
+      });
+    }
+
+    vendor.isVerified = nextVerify;
     await vendor.save();
 
     emitToRooms(

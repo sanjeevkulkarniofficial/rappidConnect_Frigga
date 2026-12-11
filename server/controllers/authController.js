@@ -64,6 +64,22 @@ exports.register = async (req, res) => {
     let vendor = null;
     if (role === 'vendor') {
       try {
+        const isRideCat = ['Cab', 'Auto', 'Driver'].includes(category);
+        const isOnSiteCat = ['Salon', 'Bank', 'Hotel'].includes(category);
+        const resolvedDelivery =
+          isRideCat || isOnSiteCat
+            ? false
+            : supportsDelivery !== undefined
+            ? Boolean(supportsDelivery)
+            : true;
+        const resolvedPickup = isRideCat
+          ? false
+          : isOnSiteCat
+          ? true
+          : supportsPickup !== undefined
+          ? Boolean(supportsPickup)
+          : true;
+
         vendor = await Vendor.create({
           userId: user._id,
           businessName,
@@ -74,8 +90,8 @@ exports.register = async (req, res) => {
           phone: phone || '',
           description: description || `${businessName} — serving ${city}`,
           operatingHours: operatingHours || '08:00 AM - 10:00 PM',
-          supportsDelivery: supportsDelivery !== undefined ? Boolean(supportsDelivery) : true,
-          supportsPickup: supportsPickup !== undefined ? Boolean(supportsPickup) : true,
+          supportsDelivery: resolvedDelivery,
+          supportsPickup: resolvedPickup,
           isVerified: false,
         });
       } catch (vendorErr) {

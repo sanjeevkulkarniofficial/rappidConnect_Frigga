@@ -18,10 +18,18 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DashboardLayout from '../layouts/DashboardLayout';
+import CancelReasonModal from '../components/CancelReasonModal';
 import { MetricCardSkeleton } from '../components/SkeletonLoader';
 import { itemAPI, orderAPI, vendorAPI } from '../services/api';
 import { useSocket } from '../context/SocketContext';
-import { formatPrice, STATUS_COLORS, VENDOR_CATEGORIES } from '../utils/categories';
+import {
+  formatPrice,
+  STATUS_COLORS,
+  PAYMENT_STATUS_COLORS,
+  VENDOR_CATEGORIES,
+  ALLOWED_ITEM_TYPES_BY_CATEGORY,
+  VENDOR_CANCEL_REASONS,
+} from '../utils/categories';
 
 const INITIAL_ITEM_FORM = {
   name: '',
@@ -50,6 +58,9 @@ const VendorDashboard = () => {
 
   const [profileForm, setProfileForm] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  const [cancelTargetOrder, setCancelTargetOrder] = useState(null);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
@@ -143,11 +154,15 @@ const VendorDashboard = () => {
     return orders.filter((o) => o.status === statusFilter);
   }, [orders, statusFilter]);
 
-  const handleOrderStatusChange = async (orderId, nextStatus) => {
+  const handleOrderStatusChange = async (orderId, nextStatus, cancellationReason) => {
     try {
-      const { data } = await orderAPI.updateStatus(orderId, { status: nextStatus });
+      const payload = { status: nextStatus };
+      if (cancellationReason) payload.cancellationReason = cancellationReason;
+      const { data } = await orderAPI.updateStatus(orderId, payload);
       setOrders((prev) => prev.map((o) => (o._id === orderId ? data.order : o)));
-      toast.success(`Order updated to ${nextStatus}`);
+      toast.success(
+        nextStatus === 'Cancelled' ? 'Order declined with reason' : `Order updated to ${nextStatus}`
+      );
       if (nextStatus === 'Cancelled') {
         const iRes = await itemAPI.getMyItems();
         setItems(iRes.data.items || []);
@@ -157,9 +172,20 @@ const VendorDashboard = () => {
     }
   };
 
+  const handleConfirmVendorDecline = async (reason) => {
+    if (!cancelTargetOrder) return;
+    setCancellingOrder(true);
+    await handleOrderStatusChange(cancelTargetOrder._id, 'Cancelled', reason);
+    setCancellingOrder(false);
+    setCancelTargetOrder(null);
+  };
+
+  const allowedItemTypes =
+    ALLOWED_ITEM_TYPES_BY_CATEGORY[vendorProfile?.category] || ['product', 'service', 'ride'];
+
   const openAddItem = () => {
     setEditingItem(null);
-    setItemForm(INITIAL_ITEM_FORM);
+    setItemForm({ ...INITIAL_ITEM_FORM, type: allowedItemTypes[0] || 'product' });
     setItemModalOpen(true);
   };
 
@@ -226,6 +252,11 @@ const VendorDashboard = () => {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    const isRetail = ['Shopkeeper', 'Daily Essentials'].includes(profileForm.category);
+    if (isRetail && !profileForm.supportsDelivery && !profileForm.supportsPickup) {
+      toast.error('Retail stores must support at least Home Delivery or Pick up from Shop.');
+      return;
+    }
     setSavingProfile(true);
     try {
       const { data } = await vendorAPI.updateMyProfile(profileForm);
@@ -246,22 +277,36 @@ const VendorDashboard = () => {
     { id: 'profile', label: 'Vendor Profile', icon: Store },
   ];
 
+  // Forward-only state transitions: vendor can only decline while Pending before confirming
   const getQuickActions = (order) => {
     if (['Completed', 'Cancelled'].includes(order.status)) return [];
-    const actions = [];
-    if (order.status === 'Pending') actions.push({ label: 'Confirm', status: 'Confirmed' });
-    if (['Pending', 'Confirmed'].includes(order.status) && order.orderType === 'product_order') {
-      actions.push({ label: 'Preparing', status: 'Preparing' });
+
+    if (order.status === 'Pending') {
+      return [
+        { label: 'Confirm Order', status: 'Confirmed' },
+        { label: 'Decline Order', status: 'Cancelled', danger: true },
+      ];
     }
-    if (order.fulfillmentMethod === 'Pick up from Shop' && order.status !== 'Ready for Pickup') {
-      actions.push({ label: 'Ready for Pickup', status: 'Ready for Pickup' });
+
+    if (order.orderType === 'product_order') {
+      if (order.status === 'Confirmed') {
+        return [{ label: 'Start Preparing', status: 'Preparing' }];
+      }
+      if (order.status === 'Preparing') {
+        const nextDispatch =
+          order.fulfillmentMethod === 'Home Delivery' ? 'Out for Delivery' : 'Ready for Pickup';
+        return [{ label: nextDispatch, status: nextDispatch }];
+      }
+      if (['Out for Delivery', 'Ready for Pickup'].includes(order.status)) {
+        return [{ label: 'Mark Completed', status: 'Completed' }];
+      }
+      return [];
     }
-    if (order.fulfillmentMethod === 'Home Delivery' && order.status !== 'Out for Delivery') {
-      actions.push({ label: 'Out for Delivery', status: 'Out for Delivery' });
+
+    if (order.status === 'Confirmed') {
+      return [{ label: 'Mark Completed', status: 'Completed' }];
     }
-    actions.push({ label: 'Complete', status: 'Completed' });
-    actions.push({ label: 'Cancel', status: 'Cancelled', danger: true });
-    return actions;
+    return [];
   };
 
   return (
@@ -470,7 +515,13 @@ const VendorDashboard = () => {
                           </div>
                           <p className="text-xs text-slate-500">
                             {new Date(order.createdAt).toLocaleString()} • Payment:{' '}
-                            <span className="text-slate-800 font-medium">{order.paymentStatus}</span>
+                            <span
+                              className={`font-medium ${
+                                PAYMENT_STATUS_COLORS[order.paymentStatus] || 'text-slate-800'
+                              }`}
+                            >
+                              {order.paymentStatus}
+                            </span>
                           </p>
                         </div>
 
@@ -523,22 +574,42 @@ const VendorDashboard = () => {
                         </div>
                       </div>
 
+                      {order.status === 'Cancelled' && order.cancellationReason && (
+                        <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                          <strong>
+                            {order.cancelledBy === 'vendor' ? 'Declined by Vendor' : 'Cancelled by Customer'}:
+                          </strong>{' '}
+                          {order.cancellationReason}
+                        </div>
+                      )}
+
                       {getQuickActions(order).length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                          <span className="text-xs text-slate-500 mr-1">Update Status:</span>
-                          {getQuickActions(order).map((act) => (
-                            <button
-                              key={act.status}
-                              onClick={() => handleOrderStatusChange(order._id, act.status)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                                act.danger
-                                  ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
-                                  : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
-                              }`}
-                            >
-                              {act.label}
-                            </button>
-                          ))}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs text-slate-500 mr-1">Next Stage:</span>
+                            {getQuickActions(order).map((act) => (
+                              <button
+                                key={act.status}
+                                onClick={() =>
+                                  act.status === 'Cancelled'
+                                    ? setCancelTargetOrder(order)
+                                    : handleOrderStatusChange(order._id, act.status)
+                                }
+                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                                  act.danger
+                                    ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                                    : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
+                                }`}
+                              >
+                                {act.label}
+                              </button>
+                            ))}
+                          </div>
+                          {order.status !== 'Pending' && (
+                            <span className="text-[11px] text-slate-500">
+                              Order committed — cancellation locked per customer policy
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -733,29 +804,40 @@ const VendorDashboard = () => {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-4 pt-2">
-                <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(profileForm.supportsDelivery)}
-                    onChange={(e) =>
-                      setProfileForm((p) => ({ ...p, supportsDelivery: e.target.checked }))
-                    }
-                    className="accent-cyan-600 w-4 h-4"
-                  />
-                  Supports Home Delivery
-                </label>
-                <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(profileForm.supportsPickup)}
-                    onChange={(e) =>
-                      setProfileForm((p) => ({ ...p, supportsPickup: e.target.checked }))
-                    }
-                    className="accent-violet-600 w-4 h-4"
-                  />
-                  Supports Pick up from Shop
-                </label>
+              <div className="space-y-2 pt-2">
+                {['Shopkeeper', 'Daily Essentials'].includes(profileForm.category) ? (
+                  <div className="flex flex-wrap gap-4">
+                    <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(profileForm.supportsDelivery)}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({ ...p, supportsDelivery: e.target.checked }))
+                        }
+                        className="accent-cyan-600 w-4 h-4"
+                      />
+                      Supports Home Delivery
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(profileForm.supportsPickup)}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({ ...p, supportsPickup: e.target.checked }))
+                        }
+                        className="accent-violet-600 w-4 h-4"
+                      />
+                      Supports Pick up from Shop
+                    </label>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                    Fulfillment for <strong>{profileForm.category}</strong> is automatically set to{' '}
+                    {['Cab', 'Auto', 'Driver'].includes(profileForm.category)
+                      ? 'Instant Ride Dispatch (On-Site / Ride).'
+                      : 'On-Site Appointment / Check-in.'}
+                  </p>
+                )}
               </div>
 
               <button
@@ -801,11 +883,13 @@ const VendorDashboard = () => {
                   <select
                     value={itemForm.type}
                     onChange={(e) => setItemForm((p) => ({ ...p, type: e.target.value }))}
-                    className="input-cyber w-full rounded-xl px-3.5 py-2.5 text-sm"
+                    className="input-cyber w-full rounded-xl px-3.5 py-2.5 text-sm capitalize"
                   >
-                    <option value="product" className="bg-white">Product</option>
-                    <option value="service" className="bg-white">Service</option>
-                    <option value="ride" className="bg-white">Ride</option>
+                    {allowedItemTypes.map((t) => (
+                      <option key={t} value={t} className="bg-white capitalize">
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -884,6 +968,23 @@ const VendorDashboard = () => {
           </div>
         </div>
       )}
+
+      <CancelReasonModal
+        isOpen={Boolean(cancelTargetOrder)}
+        onClose={() => setCancelTargetOrder(null)}
+        title="Decline Pending Order"
+        subtitle={
+          cancelTargetOrder
+            ? `Order from ${cancelTargetOrder.customerId?.name || 'Customer'} • ${formatPrice(
+                cancelTargetOrder.totalAmount
+              )}`
+            : ''
+        }
+        policyNotice="To protect customer trust, orders can only be declined while Pending (before confirmation). Stock is automatically restored and any pre-paid amount is marked for refund."
+        presetReasons={VENDOR_CANCEL_REASONS}
+        onConfirm={handleConfirmVendorDecline}
+        submitting={cancellingOrder}
+      />
     </DashboardLayout>
   );
 };

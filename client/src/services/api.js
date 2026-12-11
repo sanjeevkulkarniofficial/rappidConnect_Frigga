@@ -62,7 +62,7 @@ export const itemAPI = {
 export const orderAPI = {
   create: (data) => api.post('/orders', data),
   getMyOrders: () => api.get('/orders/my'),
-  cancelMyOrder: (id) => api.patch(`/orders/${id}/cancel`),
+  cancelMyOrder: (id, data = {}) => api.patch(`/orders/${id}/cancel`, data),
   getVendorOrders: () => api.get('/orders/vendor'),
   updateStatus: (id, data) => api.patch(`/orders/${id}/status`, data),
 };
